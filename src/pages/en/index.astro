@@ -1,0 +1,50 @@
+---
+import { ConceptGraph } from "@gusstone/concept-graph";
+import Base from "../../layouts/Base.astro";
+import Nav from "../../components/Nav.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import { homeManuscript, pageBody, readManuscript, readmeOpening, renderMarkdown } from "../../lib/manuscript";
+
+const source = readManuscript("README.en.md");
+const opening = readmeOpening(source);
+const html = pageBody(renderMarkdown(homeManuscript(source), "README.en.md", "en"), opening.lead);
+---
+
+<Base lang="en" theme="ink" title={opening.title} description={opening.lead}>
+  <div class="relative z-10">
+    <Nav locale="en" current="home" tone="dark" />
+    <main id="content" class="home" tabindex="-1">
+      <header class="home-stage">
+        <div class="home-plate">
+          <div class="home-corners" aria-hidden="true"></div>
+          <div class="home-copy">
+            <h1 class="home-title" data-rise>{opening.title}</h1>
+            <p class="home-lead" data-rise>{opening.lead}</p>
+          </div>
+          <div class="home-orbit" data-rise>
+            <div class="home-ring" aria-hidden="true"></div>
+            <div class="home-ring home-ring-inner" aria-hidden="true"></div>
+            <ConceptGraph client:only="react" source="/graph.json" locale="en" variant="space" picks={false} detail={false} tone="ink" />
+          </div>
+        </div>
+      </header>
+
+      <div class="shell home-read">
+        <article class="column manuscript" set:html={html} />
+        <section id="chain" class="chapter home-chain scroll-mt-28">
+          <div data-reveal>
+            <div class="home-ornament" data-rule></div>
+            <h2>The chain</h2>
+            <p>
+              Each point holds a piece of information, and each line runs from one point to another. Thickness is the relational weight, and color comes from the data. The page currently reads a JSON file on the site. Point the same component at a backend URL later, and it will read that instead.
+            </p>
+            <div class="home-flow">
+              <ConceptGraph client:only="react" source="/graph.json" locale="en" variant="flow" detail={false} tone="ink" />
+            </div>
+          </div>
+        </section>
+        <SiteFooter locale="en" />
+      </div>
+    </main>
+  </div>
+</Base>

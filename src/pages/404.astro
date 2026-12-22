@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+---
+
+<Base title="没有这一页" description="没有找到这一页。">
+  <div class="relative z-10">
+    <Nav locale="zh" />
+    <main id="content" tabindex="-1">
+      <div class="shell flex min-h-[calc(100svh-4.25rem)] items-center">
+        <div class="column">
+          <h1 class="home-title home-title-zh" data-rise>没有这一页</h1>
+          <p class="mt-8">
+            <a class="text-link" href="/">回到理论</a>
+          </p>
+        </div>
+      </div>
+      <div class="shell">
+        <SiteFooter locale="zh" />
+      </div>
+    </main>
+  </div>
+</Base>

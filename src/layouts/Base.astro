@@ -1,0 +1,96 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: "zh-Hans" | "en";
+  theme?: "paper" | "folio" | "ink";
+  noindex?: boolean;
+  alternate?: boolean;
+}
+
+const {
+  title = "信息抽象理论",
+  description = "介于哲学、神经网络学与人工智能之间的知识整合理论，供免费阅读。",
+  lang = "zh-Hans",
+  theme = "paper",
+  noindex = false,
+  alternate = true,
+} = Astro.props;
+
+const fullTitle = title === "Gus Stone" ? title : `${title} · Gus Stone`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const counterpartPath = lang === "zh-Hans"
+  ? Astro.url.pathname === "/"
+    ? "/en"
+    : Astro.url.pathname.replace(/^\//, "/en/")
+  : Astro.url.pathname.replace(/^\/en/, "") || "/";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Gus Stone",
+  url: "https://information-abstraction.github.io/",
+  email: "gusstone0729@gmail.com",
+  description,
+  sameAs: [
+    "https://github.com/gusstone0729",
+    "https://github.com/gusstone0729/Theory_of_Information_Abstraction",
+  ],
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="Gus Stone" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content={theme === "paper" ? "#f4f0e6" : "#14110e"} />
+    <link rel="canonical" href={canonical} />
+    {
+      alternate && theme !== "folio" && (
+        <link
+          rel="alternate"
+          hreflang={lang === "zh-Hans" ? "en" : "zh-Hans"}
+          href={new URL(counterpartPath, Astro.site)}
+        />
+      )
+    }
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === "zh-Hans" ? "zh_CN" : "en_US"} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Literata:ital,opsz,wght@0,7..72,460;0,7..72,650;1,7..72,460&family=Noto+Serif+SC:wght@460;650&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      document.documentElement.classList.add("js");
+      window.addEventListener("load", function () {
+        window.setTimeout(function () {
+          var root = document.documentElement;
+          if (root.dataset.motion !== "on" && !root.classList.contains("motion-off")) {
+            root.classList.add("motion-off");
+          }
+        }, 2200);
+      });
+    </script>
+  </head>
+  <body class={theme === "paper" ? undefined : theme}>
+    <a class="skip" href="#content">{lang === "zh-Hans" ? "跳到正文" : "Skip to content"}</a>
+    <slot />
+    <script>
+      import { boot } from "../scripts/boot";
+      boot();
+    </script>
+  </body>
+</html>
