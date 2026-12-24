@@ -2,22 +2,41 @@
 import Base from "../../../layouts/Base.astro";
 import Nav from "../../../components/Nav.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
-import { renderManuscript } from "../../../lib/manuscript";
+import { linkedChapterHrefs, listChapters, renderManuscript } from "../../../lib/manuscript";
 
 const html = renderManuscript("en/index.md", "en");
+const linked = linkedChapterHrefs(html);
+const extra = listChapters("en").filter((chapter) => !linked.has(chapter.href));
 ---
 
 <Base
   lang="en"
   theme="ink"
   title="Contents"
-  description="The English table of contents for Theory of Information Abstraction. Chapter texts are still being translated."
+  description="The English table of contents for Theory of Information Abstraction. Chapter texts are on this site."
 >
   <div class="relative z-10">
     <Nav locale="en" current="writing" tone="dark" />
     <main id="content" tabindex="-1">
       <div class="shell">
         <article class="column-wide manuscript pt-16" set:html={html} />
+        {
+          extra.length > 0 && (
+            <section class="column-wide chapter">
+              <div class="rule" />
+              <h2 class="text-[1.35rem] font-[650]">Chapters not yet listed in the contents</h2>
+              <ul class="mt-6 space-y-3">
+                {extra.map((chapter) => (
+                  <li>
+                    <a class="text-link" href={chapter.href}>
+                      {chapter.id} {chapter.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
         <SiteFooter locale="en" wide />
       </div>
     </main>
