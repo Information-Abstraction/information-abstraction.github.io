@@ -47,11 +47,12 @@ export function listChapters(locale: ManuscriptLocale): Chapter[] {
 function siteHref(href: string, fromFile: string, locale: ManuscriptLocale): string {
   if (/^(https?:|mailto:|#)/i.test(href)) return href;
   const [rawPath, hash = ""] = href.split("#");
-  let decoded = rawPath;
+  const unescaped = rawPath.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  let decoded = unescaped;
   try {
-    decoded = decodeURIComponent(rawPath);
+    decoded = decodeURIComponent(unescaped);
   } catch {
-    decoded = rawPath;
+    decoded = unescaped;
   }
   const dir = path.posix.dirname(fromFile);
   const target = path.posix.normalize(path.posix.join(dir, decoded));
