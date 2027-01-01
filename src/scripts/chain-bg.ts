@@ -6,14 +6,18 @@ type Node = {
   phase: number;
   drift: number;
   radius: number;
+  side: 0 | 1;
 };
 
 type Edge = { a: number; b: number };
+type Gutter = { left: number; right: number };
 
-const FRAME_MS = 1000 / 20;
-const LINE = "rgba(58, 50, 42, 0.22)";
-const NODE = "rgba(58, 50, 42, 0.38)";
-const MAX_NODES = 180;
+const FRAME_MS = 1000 / 30;
+const VIEW_PAD = 96;
+const LINE = "rgba(58, 50, 42, 0.62)";
+const NODE = "rgba(58, 50, 42, 0.84)";
+const GAP = 16;
+const MIN_GUTTER = 28;
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
@@ -34,99 +38,158 @@ export function startChainBackground(): void {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let nodes: Node[] = [];
   let edges: Edge[] = [];
+  let gutters: Gutter[] = [];
   let width = 0;
-  let height = 0;
   let pageHeight = 0;
+  let chainBottom = 0;
   let frame = 0;
   let last = 0;
   let resizeTimer = 0;
-  let scrollQueued = false;
+  const field = canvas.parentElement;
 
   const pageSize = () =>
     Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight);
 
-  const draw = (time: number) => {
-    const t = time / 1000;
-    const scroll = window.scrollY;
-    const top = scroll - 48;
-    const bottom = scroll + height + 48;
-    context.clearRect(0, 0, width, height);
+  const contentBounds = () => {
+    const blocks = document.querySelectorAll<HTMLElement>(
+      ".hero, .page-head, .read, .graph-stage",
+    );
+    let left = width;
+    let right = 0;
+    blocks.forEach((block) => {
+      const rect = block.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) return;
+      left = Math.min(left, rect.left);
+      right = Math.max(right, rect.right);
+    });
+    if (right - left < 80) {
+      left = width * 0.22;
+      right = width * 0.78;
+    }
+    return { left, right };
+  };
 
+  const measureGutters = () => {
+    const bounds = contentBounds();
+    const next: Gutter[] = [];
+    const leftRight = bounds.left - GAP;
+    const rightLeft = bounds.right + GAP;
+    if (leftRight >= MIN_GUTTER) next.push({ left: 8, right: leftRight });
+    if (width - rightLeft >= MIN_GUTTER) next.push({ left: rightLeft, right: width - 8 });
+    gutters = next;
+
+    const footer = document.querySelector<HTMLElement>(".colophon");
+    if (!footer) {
+      chainBottom = pageHeight;
+      return;
+    }
+    const rect = footer.getBoundingClientRect();
+    chainBottom = Math.max(0, Math.min(pageHeight, rect.top + window.scrollY - 18));
+  };
+
+  const placeNodes = (time: number) => {
+    const t = time / 1000;
     for (const node of nodes) {
+      const gutter = gutters[node.side];
+      if (!gutter) continue;
       if (reduce) {
         node.x = node.ox;
         node.y = node.oy;
       } else {
-        node.x = node.ox + Math.sin(t * 0.16 + node.phase) * node.drift;
-        node.y = node.oy + Math.cos(t * 0.12 + node.phase * 1.35) * node.drift;
+        node.x = node.ox + Math.sin(t * 0.34 + node.phase) * node.drift;
+        node.y = node.oy + Math.cos(t * 0.28 + node.phase * 1.35) * node.drift;
       }
+      node.x = Math.min(gutter.right - 3, Math.max(gutter.left + 3, node.x));
+      node.y = Math.min(chainBottom - 3, Math.max(3, node.y));
     }
+  };
 
-    context.lineWidth = 0.6;
+  const paint = (time: number, full: boolean) => {
+    placeNodes(time);
+
+    const scroll = window.scrollY;
+    const y0 = full ? 0 : Math.max(0, Math.floor(scroll - VIEW_PAD));
+    const clearBottom = full ? pageHeight : Math.min(pageHeight, Math.ceil(scroll + window.innerHeight + VIEW_PAD));
+    const y1 = Math.min(chainBottom, clearBottom);
+    const band = Math.max(0, y1 - y0);
+    context.clearRect(0, y0, width, Math.max(0, clearBottom - y0));
+
+    context.save();
+    context.beginPath();
+    for (const gutter of gutters) {
+      context.rect(gutter.left, y0, Math.max(0, gutter.right - gutter.left), band);
+    }
+    context.clip();
+
+    context.lineWidth = 0.45;
     context.strokeStyle = LINE;
     context.beginPath();
     for (const edge of edges) {
       const a = nodes[edge.a];
       const b = nodes[edge.b];
-      if ((a.y < top && b.y < top) || (a.y > bottom && b.y > bottom)) continue;
-      context.moveTo(a.x, a.y - scroll);
-      context.lineTo(b.x, b.y - scroll);
+      if (Math.max(a.y, b.y) < y0 || Math.min(a.y, b.y) > y1) continue;
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
     }
     context.stroke();
 
-    context.lineWidth = 0.7;
+    context.lineWidth = 0.55;
     context.strokeStyle = NODE;
     for (const node of nodes) {
-      if (node.y < top || node.y > bottom) continue;
+      if (node.y < y0 - 4 || node.y > y1 + 4) continue;
       context.beginPath();
-      context.arc(node.x, node.y - scroll, node.radius, 0, Math.PI * 2);
+      context.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
       context.stroke();
     }
+    context.restore();
   };
 
-  const seed = () => {
-    pageHeight = pageSize();
-    const random = mulberry32(Math.round(width * 13 + pageHeight * 7));
-    const spacingX = width < 720 ? 118 : 148;
-    const spacingY = width < 720 ? 132 : 156;
-    const cols = Math.max(3, Math.round(width / spacingX));
-    const rows = Math.max(4, Math.round(pageHeight / spacingY));
-    const count = Math.min(MAX_NODES, cols * rows);
-    nodes = [];
+  const draw = (time: number) => paint(time, true);
 
-    for (let index = 0; index < count; index += 1) {
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      const cellW = width / cols;
-      const cellH = pageHeight / Math.ceil(count / cols);
-      nodes.push({
-        ox: cellW * (col + 0.18 + random() * 0.64),
-        oy: cellH * (row + 0.16 + random() * 0.68),
-        x: 0,
-        y: 0,
-        phase: random() * Math.PI * 2,
-        drift: 5 + random() * 6,
-        radius: random() > 0.84 ? 1.7 : 1.25,
-      });
+  const seedGutter = (
+    gutter: Gutter,
+    side: 0 | 1,
+    random: () => number,
+    pageH: number,
+  ) => {
+    const span = gutter.right - gutter.left;
+    const cols = span >= 132 ? 2 : 1;
+    const rows = Math.max(6, Math.round(Math.max(pageH, 1) / 74));
+    const start = nodes.length;
+
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        const cellW = span / cols;
+        const cellH = pageH / rows;
+        nodes.push({
+          ox: gutter.left + cellW * (col + 0.22 + random() * 0.56),
+          oy: cellH * (row + 0.18 + random() * 0.64),
+          x: 0,
+          y: 0,
+          phase: random() * Math.PI * 2,
+          drift: 3.5 + random() * 4,
+          radius: random() > 0.82 ? 1.15 : 0.85,
+          side,
+        });
+      }
     }
 
-    const limit = width < 720 ? 168 : 196;
+    const limit = Math.max(86, span * 1.15);
     const limitSq = limit * limit;
     const seen = new Set<string>();
-    edges = [];
-
-    nodes.forEach((node, index) => {
-      const nearest = nodes
-        .map((other, otherIndex) => {
-          const dx = node.ox - other.ox;
-          const dy = node.oy - other.oy;
-          return { otherIndex, dist: dx * dx + dy * dy };
-        })
-        .filter((item) => item.otherIndex !== index && item.dist < limitSq)
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, 3);
-
-      for (const item of nearest) {
+    for (let index = start; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      const nearest = [];
+      for (let otherIndex = start; otherIndex < nodes.length; otherIndex += 1) {
+        if (otherIndex === index) continue;
+        const other = nodes[otherIndex];
+        const dx = node.ox - other.ox;
+        const dy = node.oy - other.oy;
+        const dist = dx * dx + dy * dy;
+        if (dist < limitSq) nearest.push({ otherIndex, dist });
+      }
+      nearest.sort((a, b) => a.dist - b.dist);
+      for (const item of nearest.slice(0, 3)) {
         const a = Math.min(index, item.otherIndex);
         const b = Math.max(index, item.otherIndex);
         const key = `${a}-${b}`;
@@ -134,15 +197,27 @@ export function startChainBackground(): void {
         seen.add(key);
         edges.push({ a, b });
       }
-    });
+    }
+  };
+
+  const seed = () => {
+    measureGutters();
+    const random = mulberry32(Math.round(width * 13 + pageHeight * 7));
+    nodes = [];
+    edges = [];
+    gutters.forEach((gutter, index) => seedGutter(gutter, index === 0 ? 0 : 1, random, chainBottom));
   };
 
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
-    height = window.innerHeight;
+    pageHeight = pageSize();
+    const raw = Math.min(window.devicePixelRatio || 1, 2);
+    const pixels = width * pageHeight * raw * raw;
+    const dpr = pixels > 7_500_000 ? Math.min(raw, 1.25) : raw;
+    if (field) field.style.height = `${pageHeight}px`;
     canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+    canvas.height = Math.round(pageHeight * dpr);
+    canvas.style.height = `${pageHeight}px`;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     seed();
     draw(performance.now());
@@ -152,7 +227,7 @@ export function startChainBackground(): void {
     frame = window.requestAnimationFrame(loop);
     if (now - last < FRAME_MS) return;
     last = now;
-    draw(now);
+    paint(now, false);
   };
 
   const start = () => {
@@ -173,20 +248,10 @@ export function startChainBackground(): void {
 
   resize();
   window.addEventListener("resize", scheduleResize);
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (scrollQueued) return;
-      scrollQueued = true;
-      window.requestAnimationFrame(() => {
-        scrollQueued = false;
-        const nextHeight = pageSize();
-        if (Math.abs(nextHeight - pageHeight) > 80) resize();
-        else draw(performance.now());
-      });
-    },
-    { passive: true },
-  );
+  const heightObserver = new ResizeObserver(() => {
+    if (Math.abs(pageSize() - pageHeight) > 40) scheduleResize();
+  });
+  heightObserver.observe(document.body);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
     else {
