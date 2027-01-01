@@ -46,6 +46,7 @@ html {
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100%;
   background: var(--bg);
@@ -134,7 +135,7 @@ html:has(body.folio) {
   align-items: center;
   justify-content: space-between;
   gap: 0.8rem 1.5rem;
-  width: min(var(--wide), calc(100% - 2.4rem));
+  width: min(var(--wide), calc(100% - 5.6rem));
   max-width: 100%;
   margin-inline: auto;
   padding: 0.95rem 0;
@@ -187,7 +188,7 @@ html:has(body.folio) {
 }
 
 .page {
-  width: min(var(--wide), calc(100% - 2.4rem));
+  width: min(var(--wide), calc(100% - 5.6rem));
   margin-inline: auto;
   padding: 2.4rem 0 0;
 }
@@ -246,14 +247,24 @@ body[data-scheme="paper"] .hero-title-zh {
 }
 
 .hero-orbit {
+  box-sizing: border-box;
   height: min(28rem, 54vh);
   min-height: 20rem;
   margin-top: 1.8rem;
+  padding: 0.75rem 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+  overflow: hidden;
 }
 
-.hero-orbit .cg-shell,
-.hero-orbit .cg-stage {
+.hero-orbit .cg-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
+}
+
+.hero-orbit .cg-stage {
+  height: auto;
   min-height: 0;
 }
 
@@ -308,12 +319,12 @@ body[data-scheme="paper"] .hero-title-zh {
 }
 
 .read {
-  width: min(var(--measure), 100%);
+  width: min(38rem, 100%);
   margin: 2.4rem auto 0;
 }
 
 .home .read {
-  width: min(46rem, 100%);
+  width: min(42rem, 100%);
 }
 
 .contents-page .read,
@@ -509,7 +520,7 @@ body[data-scheme="paper"] .hero-title-zh {
 }
 
 .colophon {
-  width: min(var(--wide), 100%);
+  width: min(var(--wide), calc(100% - 5.6rem));
   margin: 4.5rem auto 0;
   padding: 0 0 3.5rem;
   color: var(--muted);
@@ -630,8 +641,9 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
 
 @media (max-width: 720px) {
   .mast-bar,
-  .page {
-    width: min(var(--wide), calc(100% - 2.5rem));
+  .page,
+  .colophon {
+    width: min(var(--wide), calc(100% - 6.4rem));
   }
 
   .mast-nav {
@@ -647,8 +659,8 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
   }
 
   .hero-orbit {
-    height: 17.5rem;
-    min-height: 17.5rem;
+    height: 18.5rem;
+    min-height: 18.5rem;
   }
 
   .pager {
@@ -718,17 +730,19 @@ html.motion-off .contents-body li {
 }
 
 .chain-field {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
   z-index: 0;
+  width: 100%;
   pointer-events: none;
   overflow: hidden;
+  transform: translateZ(0);
 }
 
 .chain-field canvas {
   display: block;
   width: 100%;
-  height: 100%;
 }
 
 .chain-mark {
