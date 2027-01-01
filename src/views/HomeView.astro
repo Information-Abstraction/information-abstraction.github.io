@@ -25,7 +25,6 @@ const source = readManuscript(file);
 const opening = readmeOpening(source);
 const html = pageBody(renderMarkdown(homeManuscript(source), file, locale), opening.lead, scheme);
 const writing = schemeHref(scheme, locale, "/writing");
-const graph = schemeHref(scheme, locale, "/graph");
 const first = schemeHref(scheme, locale, "/writing/1-1");
 ---
 
@@ -56,9 +55,6 @@ const first = schemeHref(scheme, locale, "/writing/1-1");
         </a>
         <a class="btn btn-ghost" href={first}>
           {locale === "zh" ? "读第一篇" : "Read the first chapter"}
-        </a>
-        <a class="btn btn-text" href={graph}>
-          {locale === "zh" ? "网链 · 开发中" : "Chain · in development"}
         </a>
       </div>
       <div class="hero-orbit" data-rise>

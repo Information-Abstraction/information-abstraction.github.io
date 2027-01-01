@@ -106,6 +106,15 @@ export function startChainBackground(): void {
     gutters = next;
     bandTop = Math.min(pageHeight, Math.max(0, bounds.bottom + BAND_GAP));
 
+    const footerText = document.querySelector<HTMLElement>(".colophon-row");
+    if (footerText) {
+      const footerRect = footerText.getBoundingClientRect();
+      bandTop = Math.min(
+        pageHeight,
+        Math.max(bandTop, footerRect.bottom + window.scrollY + BAND_GAP),
+      );
+    }
+
     holes = [];
     document.querySelectorAll<HTMLElement>(".colophon-chain, .colophon-rule, .colophon-row").forEach((block) => {
       const rect = block.getBoundingClientRect();
