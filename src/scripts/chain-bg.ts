@@ -6,18 +6,19 @@ type Node = {
   phase: number;
   drift: number;
   radius: number;
-  side: 0 | 1;
+  side: 0 | 1 | 2;
 };
 
 type Edge = { a: number; b: number; wa: number; wb: number };
 type Gutter = { left: number; right: number };
+type Hole = { left: number; top: number; right: number; bottom: number };
 
 const FRAME_MS = 1000 / 30;
-const VIEW_PAD = 96;
 const LINE = "rgba(58, 50, 42, 0.62)";
 const NODE = "rgba(58, 50, 42, 0.84)";
 const GAP = 16;
 const MIN_GUTTER = 28;
+const BAND_GAP = 22;
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
@@ -61,13 +62,15 @@ export function startChainBackground(): void {
   let nodes: Node[] = [];
   let edges: Edge[] = [];
   let gutters: Gutter[] = [];
+  let holes: Hole[] = [];
   let width = 0;
+  let viewHeight = 0;
   let pageHeight = 0;
-  let chainBottom = 0;
+  let bandTop = 0;
+  let dpr = 1;
   let frame = 0;
   let last = 0;
   let resizeTimer = 0;
-  const field = canvas.parentElement;
 
   const pageSize = () =>
     Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight);
@@ -78,17 +81,19 @@ export function startChainBackground(): void {
     );
     let left = width;
     let right = 0;
+    let bottom = 0;
     blocks.forEach((block) => {
       const rect = block.getBoundingClientRect();
       if (rect.width < 8 || rect.height < 8) return;
       left = Math.min(left, rect.left);
       right = Math.max(right, rect.right);
+      bottom = Math.max(bottom, rect.bottom + window.scrollY);
     });
     if (right - left < 80) {
       left = width * 0.22;
       right = width * 0.78;
     }
-    return { left, right };
+    return { left, right, bottom };
   };
 
   const measureGutters = () => {
@@ -99,21 +104,24 @@ export function startChainBackground(): void {
     if (leftRight >= MIN_GUTTER) next.push({ left: 0, right: leftRight });
     if (width - rightLeft >= MIN_GUTTER) next.push({ left: rightLeft, right: width });
     gutters = next;
+    bandTop = Math.min(pageHeight, Math.max(0, bounds.bottom + BAND_GAP));
 
-    const footer = document.querySelector<HTMLElement>(".colophon");
-    if (!footer) {
-      chainBottom = pageHeight;
-      return;
-    }
-    const rect = footer.getBoundingClientRect();
-    chainBottom = Math.max(0, Math.min(pageHeight, rect.top + window.scrollY - 18));
+    holes = [];
+    document.querySelectorAll<HTMLElement>(".colophon-chain, .colophon-rule, .colophon-row").forEach((block) => {
+      const rect = block.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return;
+      holes.push({
+        left: rect.left - 10,
+        top: rect.top + window.scrollY - 8,
+        right: rect.right + 10,
+        bottom: rect.bottom + window.scrollY + 8,
+      });
+    });
   };
 
   const placeNodes = (time: number) => {
     const t = time / 1000;
     for (const node of nodes) {
-      const gutter = gutters.find((item) => (item.left < width / 2 ? 0 : 1) === node.side);
-      if (!gutter) continue;
       if (reduce) {
         node.x = node.ox;
         node.y = node.oy;
@@ -121,26 +129,39 @@ export function startChainBackground(): void {
         node.x = node.ox + Math.sin(t * 0.34 + node.phase) * node.drift;
         node.y = node.oy + Math.cos(t * 0.28 + node.phase * 1.35) * node.drift;
       }
-      if (node.side === 0) node.x = Math.min(gutter.right - 3, node.x);
-      else node.x = Math.max(gutter.left + 3, node.x);
-      node.y = Math.min(chainBottom - 3, Math.max(3, node.y));
+      if (node.side === 0) {
+        const gutter = gutters[0]?.left < width / 2 ? gutters[0] : gutters.find((item) => item.left < width / 2);
+        if (gutter) node.x = Math.min(gutter.right - 3, node.x);
+      } else if (node.side === 1) {
+        const gutter = gutters.find((item) => item.left >= width / 2);
+        if (gutter) node.x = Math.max(gutter.left + 3, node.x);
+      } else {
+        node.x = Math.min(width + 24, Math.max(-24, node.x));
+        node.y = Math.min(pageHeight - 3, Math.max(bandTop + 3, node.y));
+      }
+      if (node.side !== 2) node.y = Math.min(pageHeight - 3, Math.max(3, node.y));
     }
   };
 
-  const paint = (time: number, full: boolean) => {
+  const paint = (time: number) => {
     placeNodes(time);
 
     const scroll = window.scrollY;
-    const y0 = full ? 0 : Math.max(0, Math.floor(scroll - VIEW_PAD));
-    const clearBottom = full ? pageHeight : Math.min(pageHeight, Math.ceil(scroll + window.innerHeight + VIEW_PAD));
-    const y1 = Math.min(chainBottom, clearBottom);
-    const band = Math.max(0, y1 - y0);
-    context.clearRect(0, y0, width, Math.max(0, clearBottom - y0));
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.clearRect(0, 0, width, viewHeight);
 
     context.save();
     context.beginPath();
-    for (const gutter of gutters) {
-      context.rect(gutter.left, y0, Math.max(0, gutter.right - gutter.left), band);
+    const split = bandTop - scroll;
+    const gutterBottom = Math.min(viewHeight, Math.max(0, split));
+    if (gutterBottom > 0) {
+      for (const gutter of gutters) {
+        context.rect(gutter.left, 0, Math.max(0, gutter.right - gutter.left), gutterBottom);
+      }
+    }
+    const fullTop = Math.max(0, split);
+    if (fullTop < viewHeight) {
+      context.rect(0, fullTop, width, viewHeight - fullTop);
     }
     context.clip();
 
@@ -149,36 +170,43 @@ export function startChainBackground(): void {
     for (const edge of edges) {
       const a = nodes[edge.a];
       const b = nodes[edge.b];
-      if (Math.max(a.y, b.y) < y0 || Math.min(a.y, b.y) > y1) continue;
-      fillTaper(context, a.x, a.y, b.x, b.y, edge.wa, edge.wb);
+      const ay = a.y - scroll;
+      const by = b.y - scroll;
+      if (Math.max(ay, by) < -8 || Math.min(ay, by) > viewHeight + 8) continue;
+      fillTaper(context, a.x, ay, b.x, by, edge.wa, edge.wb);
     }
     context.fill();
 
     context.lineWidth = 0.55;
     context.strokeStyle = NODE;
     for (const node of nodes) {
-      if (node.y < y0 - 4 || node.y > y1 + 4) continue;
+      const y = node.y - scroll;
+      if (y < -4 || y > viewHeight + 4) continue;
       context.beginPath();
-      context.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+      context.arc(node.x, y, node.radius, 0, Math.PI * 2);
       context.stroke();
     }
     context.restore();
+
+    for (const hole of holes) {
+      const top = hole.top - scroll;
+      const bottom = hole.bottom - scroll;
+      if (bottom < 0 || top > viewHeight) continue;
+      context.clearRect(hole.left, top, hole.right - hole.left, bottom - top);
+    }
   };
 
-  const draw = (time: number) => paint(time, true);
-
-  const seedGutter = (
-    gutter: Gutter,
-    side: 0 | 1,
+  const seedBand = (
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    side: 0 | 1 | 2,
     random: () => number,
-    pageH: number,
   ) => {
-    const span = gutter.right - gutter.left;
-    const spill = Math.max(36, Math.min(92, span * 0.62));
-    const fieldLeft = side === 0 ? gutter.left - spill : gutter.left + 4;
-    const fieldRight = side === 1 ? gutter.right + spill : gutter.right - 4;
-    const fieldSpan = Math.max(12, fieldRight - fieldLeft);
-    const count = Math.max(14, Math.round((fieldSpan * Math.max(pageH, 1)) / 1520));
+    const span = Math.max(12, right - left);
+    const tall = Math.max(12, bottom - top);
+    const count = Math.max(10, Math.round((span * tall) / 1520));
     const start = nodes.length;
     const seen = new Set<string>();
     const degree: number[] = [];
@@ -204,12 +232,12 @@ export function startChainBackground(): void {
     };
 
     const placed: { x: number; y: number }[] = [];
-    const minGap = fieldSpan > 110 ? 15 : 12;
+    const minGap = span > 110 ? 15 : 12;
     let guard = 0;
     while (placed.length < count && guard < count * 22) {
       guard += 1;
-      const x = fieldLeft + random() * fieldSpan;
-      const y = 8 + random() * Math.max(10, pageH - 16);
+      const x = left + random() * span;
+      const y = top + 6 + random() * Math.max(8, tall - 12);
       const crowded = placed.some((point) => {
         const dx = point.x - x;
         const dy = point.y - y;
@@ -230,21 +258,24 @@ export function startChainBackground(): void {
       degree.push(0);
     }
 
-    const spills = Math.max(3, Math.round(placed.length * 0.1));
-    for (let i = 0; i < spills; i += 1) {
-      const x = side === 0 ? -6 - random() * spill * 0.85 : width + 6 + random() * spill * 0.85;
-      const y = 10 + random() * Math.max(10, pageH - 20);
-      nodes.push({
-        ox: x,
-        oy: y,
-        x: 0,
-        y: 0,
-        phase: random() * Math.PI * 2,
-        drift: 2.2 + random() * 4,
-        radius: 0.7 + random() * 0.4,
-        side,
-      });
-      degree.push(0);
+    if (side !== 2) {
+      const spill = Math.max(36, Math.min(92, span * 0.62));
+      const spills = Math.max(3, Math.round(placed.length * 0.1));
+      for (let i = 0; i < spills; i += 1) {
+        const x = side === 0 ? -6 - random() * spill * 0.85 : width + 6 + random() * spill * 0.85;
+        const y = top + 8 + random() * Math.max(8, tall - 16);
+        nodes.push({
+          ox: x,
+          oy: y,
+          x: 0,
+          y: 0,
+          phase: random() * Math.PI * 2,
+          drift: 2.2 + random() * 4,
+          radius: 0.7 + random() * 0.4,
+          side,
+        });
+        degree.push(0);
+      }
     }
 
     const localCount = nodes.length - start;
@@ -336,30 +367,36 @@ export function startChainBackground(): void {
     edges = [];
     gutters.forEach((gutter) => {
       const side: 0 | 1 = gutter.left < width / 2 ? 0 : 1;
-      seedGutter(gutter, side, random, chainBottom);
+      const span = gutter.right - gutter.left;
+      const spill = Math.max(36, Math.min(92, span * 0.62));
+      const fieldLeft = side === 0 ? gutter.left - spill : gutter.left + 4;
+      const fieldRight = side === 1 ? gutter.right + spill : gutter.right - 4;
+      seedBand(fieldLeft, fieldRight, 0, pageHeight, side, random);
     });
+    if (pageHeight - bandTop > 28) {
+      seedBand(-18, width + 18, bandTop, pageHeight, 2, random);
+    }
   };
 
   const resize = () => {
     width = window.innerWidth;
+    viewHeight = window.innerHeight;
     pageHeight = pageSize();
-    const raw = Math.min(window.devicePixelRatio || 1, 2);
-    const pixels = width * pageHeight * raw * raw;
-    const dpr = pixels > 7_500_000 ? Math.min(raw, 1.25) : raw;
-    if (field) field.style.height = `${pageHeight}px`;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(pageHeight * dpr);
-    canvas.style.height = `${pageHeight}px`;
+    canvas.height = Math.round(viewHeight * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${viewHeight}px`;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     seed();
-    draw(performance.now());
+    paint(performance.now());
   };
 
   const loop = (now: number) => {
     frame = window.requestAnimationFrame(loop);
     if (now - last < FRAME_MS) return;
     last = now;
-    paint(now, false);
+    paint(now);
   };
 
   const start = () => {
@@ -380,6 +417,14 @@ export function startChainBackground(): void {
 
   resize();
   window.addEventListener("resize", scheduleResize);
+  window.addEventListener(
+    "scroll",
+    () => {
+      measureGutters();
+      paint(performance.now());
+    },
+    { passive: true },
+  );
   const heightObserver = new ResizeObserver(() => {
     if (Math.abs(pageSize() - pageHeight) > 40) scheduleResize();
   });
@@ -387,7 +432,7 @@ export function startChainBackground(): void {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
     else {
-      draw(performance.now());
+      paint(performance.now());
       start();
     }
   });
