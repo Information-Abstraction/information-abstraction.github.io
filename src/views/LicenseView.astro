@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { renderManuscript } from "../lib/manuscript";
+import type { SchemeId, SiteLocale } from "../lib/scheme";
+
+interface Props {
+  locale: SiteLocale;
+  scheme: SchemeId;
+}
+
+const { locale, scheme } = Astro.props;
+const html = renderManuscript(locale === "zh" ? "LICENSE_NOTES.md" : "LICENSE_NOTES.en.md", locale, scheme);
+---
+
+<Base
+  lang={locale === "zh" ? "zh-Hans" : "en"}
+  scheme={scheme}
+  title={locale === "zh" ? "授权说明" : "License notes"}
+  description={
+    locale === "zh" ? "《信息抽象理论》的授权说明。" : "License notes for Theory of Information Abstraction."
+  }
+  noindex={scheme !== "paper"}
+>
+  <Nav locale={locale} current="writing" scheme={scheme} />
+  <main id="content" class="page" tabindex="-1">
+    <article class="read manuscript" set:html={html} />
+    <SiteFooter locale={locale} scheme={scheme} />
+  </main>
+</Base>

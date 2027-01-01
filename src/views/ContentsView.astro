@@ -1,0 +1,51 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { linkedChapterHrefs, listChapters, renderManuscript } from "../lib/manuscript";
+import type { SchemeId, SiteLocale } from "../lib/scheme";
+
+interface Props {
+  locale: SiteLocale;
+  scheme: SchemeId;
+}
+
+const { locale, scheme } = Astro.props;
+const html = renderManuscript(locale === "zh" ? "zh/index.md" : "en/index.md", locale, scheme);
+const linked = linkedChapterHrefs(html);
+const extra = listChapters(locale, scheme).filter((chapter) => !linked.has(chapter.href));
+---
+
+<Base
+  lang={locale === "zh" ? "zh-Hans" : "en"}
+  scheme={scheme}
+  title={locale === "zh" ? "目录" : "Contents"}
+  description={
+    locale === "zh"
+      ? "《信息抽象理论》的中文目录。正文就在这个网站上。"
+      : "The English table of contents for Theory of Information Abstraction. Chapter texts are on this site."
+  }
+  noindex={scheme !== "paper"}
+>
+  <Nav locale={locale} current="writing" scheme={scheme} />
+  <main id="content" class="page contents" tabindex="-1">
+    <article class="read manuscript contents-body" set:html={html} />
+    {
+      extra.length > 0 && (
+        <section class="read extra-list">
+          <h2>{locale === "zh" ? "目录里还没列出的文稿" : "Chapters not yet listed in the contents"}</h2>
+          <ol>
+            {extra.map((chapter) => (
+              <li>
+                <a class="text-link" href={chapter.href}>
+                  {chapter.id} {chapter.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )
+    }
+    <SiteFooter locale={locale} scheme={scheme} />
+  </main>
+</Base>

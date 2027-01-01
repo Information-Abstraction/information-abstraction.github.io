@@ -1,0 +1,62 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import {
+  homeManuscript,
+  pageBody,
+  readManuscript,
+  readmeOpening,
+  renderMarkdown,
+} from "../lib/manuscript";
+import { schemeHref, type SchemeId, type SiteLocale } from "../lib/scheme";
+
+interface Props {
+  locale: SiteLocale;
+  scheme: SchemeId;
+}
+
+const { locale, scheme } = Astro.props;
+const file = locale === "zh" ? "README.md" : "README.en.md";
+const source = readManuscript(file);
+const opening = readmeOpening(source);
+const html = pageBody(renderMarkdown(homeManuscript(source), file, locale), opening.lead, scheme);
+const writing = schemeHref(scheme, locale, "/writing");
+const graph = schemeHref(scheme, locale, "/graph");
+const first = schemeHref(scheme, locale, "/writing/1-1");
+---
+
+<Base
+  lang={locale === "zh" ? "zh-Hans" : "en"}
+  scheme={scheme}
+  title={opening.title}
+  description={opening.lead}
+  noindex={scheme !== "paper"}
+>
+  <Nav locale={locale} current="home" scheme={scheme} />
+  <main id="content" class="page home" tabindex="-1">
+    <header class="hero">
+      <p class="kicker" data-rise>
+        {locale === "zh" ? "公开文稿 · 免费阅读" : "Open manuscript · Free to read"}
+      </p>
+      <h1 class:list={["hero-title", locale === "zh" && "hero-title-zh"]} data-rise>
+        {opening.title}
+      </h1>
+      <p class="hero-lead" data-rise>{opening.lead}</p>
+      <div class="hero-actions" data-rise>
+        <a class="btn btn-solid" href={writing}>
+          {locale === "zh" ? "从目录开始" : "Start from the contents"}
+        </a>
+        <a class="btn btn-ghost" href={first}>
+          {locale === "zh" ? "读第一篇" : "Read the first chapter"}
+        </a>
+        <a class="btn btn-text" href={graph}>
+          {locale === "zh" ? "网链 · 开发中" : "Chain · in development"}
+        </a>
+      </div>
+    </header>
+
+    <article class="read manuscript" data-reveal set:html={html} />
+    <SiteFooter locale={locale} scheme={scheme} />
+  </main>
+</Base>

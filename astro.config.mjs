@@ -8,7 +8,8 @@ export default defineConfig({
   integrations: [
     react(),
     sitemap({
-      filter: (page) => !page.includes("/portfolio"),
+      filter: (page) =>
+        !page.includes("/portfolio") && !page.includes("/night") && !page.includes("/grid"),
     }),
   ],
   vite: {
