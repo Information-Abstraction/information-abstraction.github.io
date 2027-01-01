@@ -18,24 +18,9 @@ const onWriting = path === writingRoot || path.startsWith(`${writingRoot}/`);
 const languageHref = onWriting
   ? schemeHref(scheme, otherLocale, `/writing${path.slice(writingRoot.length)}`)
   : schemeHome(scheme, otherLocale);
-const preview = scheme !== "paper";
 ---
 
-<header class:list={["mast", preview && "mast-preview"]}>
-  {
-    preview && (
-      <p class="scheme-ribbon">
-        <span>{locale === "zh" ? "排版预览" : "Layout preview"}</span>
-        <a href={schemeHome("paper", locale)}>{locale === "zh" ? "刊页" : "Folio"}</a>
-        <a href={schemeHome("night", locale)} aria-current={scheme === "night" ? "page" : undefined}>
-          {locale === "zh" ? "夜刊" : "Night"}
-        </a>
-        <a href={schemeHome("grid", locale)} aria-current={scheme === "grid" ? "page" : undefined}>
-          {locale === "zh" ? "索引" : "Index"}
-        </a>
-      </p>
-    )
-  }
+<header class="mast">
   <div class="mast-bar">
     <a class="brand" href="/portfolio" aria-current={current === "folio" ? "page" : undefined}>
       <img class="brand-mark" src="/mark.png" alt="" width="32" height="32" />

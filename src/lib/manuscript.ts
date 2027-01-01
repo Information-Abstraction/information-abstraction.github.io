@@ -145,7 +145,7 @@ export function pageBody(html: string, lead: string, scheme: SchemeId = "paper")
 
 export function linkedChapterHrefs(html: string): Set<string> {
   return new Set(
-    [...html.matchAll(/href="((?:\/(?:night|grid))?(?:\/en)?\/writing\/\d+-\d+)"/g)].map(
+    [...html.matchAll(/href="((?:\/en)?\/writing\/\d+-\d+)"/g)].map(
       (match) => match[1],
     ),
   );

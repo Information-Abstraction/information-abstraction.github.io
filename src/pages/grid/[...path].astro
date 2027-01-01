@@ -1,0 +1,10 @@
+---
+import { retiredSchemePaths } from "../../lib/retired-schemes";
+
+export function getStaticPaths() {
+  return retiredSchemePaths().map((path) => ({ params: { path } }));
+}
+
+const path = Astro.params.path ?? "";
+return Astro.redirect(path ? `/${path}` : "/", 301);
+---

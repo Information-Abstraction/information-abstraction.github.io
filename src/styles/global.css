@@ -26,7 +26,6 @@
   --radius: 0;
 }
 
-body[data-scheme="night"],
 body.ink {
   --bg: #100e0c;
   --bg-raise: #1a1714;
@@ -35,23 +34,6 @@ body.ink {
   --line: #3a332c;
   --mark: #e0b15a;
   --mark-ink: #17120c;
-  --display: "Bodoni Moda", "Noto Serif SC", serif;
-  --body: "Newsreader", "Noto Serif SC", serif;
-  --ui: "Newsreader", "Noto Sans SC", sans-serif;
-}
-
-body[data-scheme="grid"],
-body.theme-grid {
-  --bg: #f4f2ec;
-  --bg-raise: #e7e3d8;
-  --ink: #121212;
-  --muted: #5c584f;
-  --line: #cfcabe;
-  --mark: #1d3fbf;
-  --mark-ink: #f7f6f1;
-  --display: "Syne", "Noto Sans SC", sans-serif;
-  --body: "Newsreader", "Noto Sans SC", sans-serif;
-  --ui: "Syne", "Noto Sans SC", sans-serif;
 }
 
 html {
@@ -80,7 +62,6 @@ body[data-scheme="paper"] {
     linear-gradient(180deg, #f7f3ea, #f3efe6 28%);
 }
 
-body[data-scheme="night"],
 body.ink,
 body.folio {
   color-scheme: dark;
@@ -91,17 +72,8 @@ body.folio {
   color: #f3ece1;
 }
 
-body[data-scheme="grid"],
-body.theme-grid {
-  background-image:
-    linear-gradient(rgb(18 18 18 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(18 18 18 / 0.045) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-
 html:has(body.ink),
-html:has(body.folio),
-html:has(body[data-scheme="night"]) {
+html:has(body.folio) {
   background: #100e0c;
   color-scheme: dark;
 }
@@ -154,31 +126,6 @@ html:has(body[data-scheme="night"]) {
   backdrop-filter: blur(16px);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   border-bottom: 1px solid var(--line);
-}
-
-.scheme-ribbon {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem 1rem;
-  align-items: center;
-  margin: 0;
-  max-width: 100%;
-  padding: 0.45rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.scheme-ribbon a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.scheme-ribbon a[aria-current="page"] {
-  color: var(--mark);
 }
 
 .mast-bar {
@@ -559,8 +506,7 @@ body[data-scheme="paper"] .hero-title-zh {
 }
 
 .colophon-row,
-.colophon-links,
-.scheme-switch {
+.colophon-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem 1.2rem;
@@ -569,56 +515,6 @@ body[data-scheme="paper"] .hero-title-zh {
 
 .colophon-row {
   justify-content: space-between;
-}
-
-.scheme-switch {
-  margin: 1rem 0 0;
-  font-family: var(--mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
-}
-
-.scheme-switch a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.scheme-switch a[aria-current="page"] {
-  color: var(--mark);
-}
-
-body[data-scheme="night"] .hero {
-  display: grid;
-  gap: 0.2rem;
-  padding-top: 3.2rem;
-}
-
-body[data-scheme="night"] .hero-title {
-  max-width: 11ch;
-  font-weight: 700;
-}
-
-body[data-scheme="grid"] .hero {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.4rem;
-  padding-top: 1.2rem;
-}
-
-body[data-scheme="grid"] .hero-title {
-  max-width: none;
-  font-weight: 700;
-  letter-spacing: -0.05em;
-  font-size: clamp(2.6rem, 7vw, 5.6rem);
-}
-
-body[data-scheme="grid"] .btn {
-  border-radius: 999px;
-}
-
-body[data-scheme="grid"] .contents-body li a {
-  grid-template-columns: 4.2rem 1fr;
-  font-family: var(--ui);
 }
 
 body[data-scheme="paper"] .hero-title {
@@ -689,35 +585,6 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
   body[data-scheme="paper"] .hero-title {
     grid-column: 1;
   }
-
-  body[data-scheme="night"] .hero {
-    padding-top: 4.5rem;
-    padding-bottom: 3.2rem;
-  }
-
-  body[data-scheme="grid"] .page {
-    width: min(76rem, calc(100% - 3rem));
-  }
-
-  body[data-scheme="grid"] .hero {
-    grid-template-columns: 3.2rem minmax(0, 1fr);
-    column-gap: 1.2rem;
-  }
-
-  body[data-scheme="grid"] .hero .kicker {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    margin: 0;
-    max-height: 12rem;
-    grid-row: 1 / span 3;
-  }
-
-  body[data-scheme="grid"] .hero > [data-rise]:first-child,
-  body[data-scheme="grid"] .hero-title,
-  body[data-scheme="grid"] .hero-lead,
-  body[data-scheme="grid"] .hero-actions {
-    grid-column: 2;
-  }
 }
 
 @media (max-width: 720px) {
@@ -731,10 +598,6 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
     justify-content: flex-start;
     gap: 0.45rem 0.9rem;
     font-size: 0.9rem;
-  }
-
-  .scheme-ribbon {
-    padding-inline: 0.8rem;
   }
 
   .hero-title,
@@ -816,19 +679,10 @@ html.motion-off .contents-body li {
   overflow: hidden;
 }
 
-.chain-rail {
-  position: absolute;
-  top: 4.5rem;
-  width: 4.4rem;
-  height: calc(100% - 5.5rem);
-}
-
-.chain-rail-left {
-  left: 0.35rem;
-}
-
-.chain-rail-right {
-  right: 0.35rem;
+.chain-field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .chain-mark {
@@ -965,27 +819,13 @@ html.motion-off .contents-body li {
 
 }
 
-body[data-scheme="night"] .chain-stroke,
 body.ink .chain-stroke {
   stroke: color-mix(in srgb, var(--mark) 62%, transparent);
 }
 
-body[data-scheme="night"] .chain-node,
 body.ink .chain-node {
   fill: #100e0c;
   stroke: color-mix(in srgb, var(--mark) 78%, #f3ece1);
-}
-
-@media (max-width: 1279px) {
-  .chain-rail {
-    display: none;
-  }
-}
-
-@media (max-width: 1439px) {
-  body[data-scheme="grid"] .chain-rail {
-    display: none;
-  }
 }
 
 /* Portfolio keeps its own dark reading, restyled to the new mast. */

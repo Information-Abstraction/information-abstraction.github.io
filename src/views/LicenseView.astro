@@ -26,6 +26,6 @@ const html = renderManuscript(locale === "zh" ? "LICENSE_NOTES.md" : "LICENSE_NO
   <Nav locale={locale} current="writing" scheme={scheme} />
   <main id="content" class="page" tabindex="-1">
     <article class="read manuscript" set:html={html} />
-    <SiteFooter locale={locale} scheme={scheme} />
+    <SiteFooter locale={locale} />
   </main>
 </Base>

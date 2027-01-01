@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { locale, scheme } = Astro.props;
-const tone = scheme === "night" ? "ink" : "paper";
+const tone = "paper";
 ---
 
 <Base
@@ -45,6 +45,6 @@ const tone = scheme === "night" ? "ink" : "paper";
     <section class="graph-stage" aria-label={locale === "zh" ? "平面网链" : "Planar chain"}>
       <ConceptGraph client:only="react" source="/graph.json" locale={locale} variant="flow" detail={false} tone={tone} />
     </section>
-    <SiteFooter locale={locale} scheme={scheme} />
+    <SiteFooter locale={locale} />
   </main>
 </Base>

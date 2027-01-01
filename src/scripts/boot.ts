@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { startChainBackground } from "./chain-bg";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -26,21 +27,6 @@ function drawChains(): void {
       ease: "back.out(1.6)",
     },
   );
-
-  gsap.to(".chain-rail-left", {
-    y: 12,
-    duration: 7.5,
-    yoyo: true,
-    repeat: -1,
-    ease: "sine.inOut",
-  });
-  gsap.to(".chain-rail-right", {
-    y: -14,
-    duration: 8.4,
-    yoyo: true,
-    repeat: -1,
-    ease: "sine.inOut",
-  });
 }
 
 function bindProgress(): void {
@@ -60,6 +46,7 @@ function bindProgress(): void {
 
 export function boot(): void {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  startChainBackground();
   bindProgress();
   if (reduce) {
     document.documentElement.classList.add("motion-off");
