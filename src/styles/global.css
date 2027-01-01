@@ -245,6 +245,22 @@ body[data-scheme="paper"] .hero-title-zh {
   margin-top: 1.8rem;
 }
 
+.hero-orbit {
+  height: min(28rem, 54vh);
+  min-height: 20rem;
+  margin-top: 1.8rem;
+}
+
+.hero-orbit .cg-shell,
+.hero-orbit .cg-stage {
+  height: 100%;
+  min-height: 0;
+}
+
+.hero-orbit .cg-hint {
+  text-align: right;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -568,22 +584,47 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
 }
 
 @media (min-width: 900px) {
-  body[data-scheme="paper"] .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.7fr);
-    gap: 2rem 3rem;
-    align-items: end;
+  html[lang="en"] body[data-scheme="paper"] .hero {
+    padding-top: 1.1rem;
+    padding-bottom: 2rem;
   }
 
-  body[data-scheme="paper"] .hero-lead,
-  body[data-scheme="paper"] .hero-actions {
-    grid-column: 2;
+  html[lang="en"] body[data-scheme="paper"] .hero-title {
+    font-size: clamp(3.1rem, 5.2vw, 5.2rem);
+  }
+
+  html[lang="en"] body[data-scheme="paper"] .hero-lead {
+    margin-top: 0.9rem;
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+
+  html[lang="en"] body[data-scheme="paper"] .hero-actions {
+    margin-top: 1.1rem;
+  }
+}
+
+@media (min-width: 900px) {
+  body[data-scheme="paper"] .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.28fr) minmax(16rem, 0.78fr);
+    gap: 1rem 2rem;
+    align-items: center;
   }
 
   body[data-scheme="paper"] .hero > [data-rise]:first-child,
   body[data-scheme="paper"] .kicker,
-  body[data-scheme="paper"] .hero-title {
+  body[data-scheme="paper"] .hero-title,
+  body[data-scheme="paper"] .hero-lead,
+  body[data-scheme="paper"] .hero-actions {
     grid-column: 1;
+  }
+
+  body[data-scheme="paper"] .hero-orbit {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: stretch;
+    margin-top: 0;
   }
 }
 
@@ -603,6 +644,11 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
   .hero-title,
   .page-title {
     font-size: clamp(2.5rem, 14vw, 4.2rem);
+  }
+
+  .hero-orbit {
+    height: 17.5rem;
+    min-height: 17.5rem;
   }
 
   .pager {
