@@ -153,17 +153,32 @@ export function startChainBackground(): void {
     pageH: number,
   ) => {
     const span = gutter.right - gutter.left;
-    const cols = span >= 132 ? 2 : 1;
-    const rows = Math.max(6, Math.round(Math.max(pageH, 1) / 74));
+    const cols = span >= 118 ? 3 : span >= 46 ? 2 : 1;
+    const rows = Math.max(8, Math.round(Math.max(pageH, 1) / 64));
     const start = nodes.length;
+    const seen = new Set<string>();
+
+    const link = (from: number, to: number) => {
+      if (from === to) return;
+      const a = Math.min(from, to);
+      const b = Math.max(from, to);
+      const key = `${a}-${b}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      edges.push({ a, b });
+    };
+
+    const at = (row: number, col: number) => start + row * cols + col;
 
     for (let row = 0; row < rows; row += 1) {
+      const stagger = cols > 1 && row % 2 === 1 ? 0.5 : 0;
       for (let col = 0; col < cols; col += 1) {
         const cellW = span / cols;
         const cellH = pageH / rows;
+        const x = gutter.left + cellW * (col + stagger + 0.18 + random() * 0.5);
         nodes.push({
-          ox: gutter.left + cellW * (col + 0.22 + random() * 0.56),
-          oy: cellH * (row + 0.18 + random() * 0.64),
+          ox: Math.min(gutter.right - 4, Math.max(gutter.left + 4, x)),
+          oy: cellH * (row + 0.16 + random() * 0.68),
           x: 0,
           y: 0,
           phase: random() * Math.PI * 2,
@@ -174,28 +189,17 @@ export function startChainBackground(): void {
       }
     }
 
-    const limit = Math.max(86, span * 1.15);
-    const limitSq = limit * limit;
-    const seen = new Set<string>();
-    for (let index = start; index < nodes.length; index += 1) {
-      const node = nodes[index];
-      const nearest = [];
-      for (let otherIndex = start; otherIndex < nodes.length; otherIndex += 1) {
-        if (otherIndex === index) continue;
-        const other = nodes[otherIndex];
-        const dx = node.ox - other.ox;
-        const dy = node.oy - other.oy;
-        const dist = dx * dx + dy * dy;
-        if (dist < limitSq) nearest.push({ otherIndex, dist });
-      }
-      nearest.sort((a, b) => a.dist - b.dist);
-      for (const item of nearest.slice(0, 3)) {
-        const a = Math.min(index, item.otherIndex);
-        const b = Math.max(index, item.otherIndex);
-        const key = `${a}-${b}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        edges.push({ a, b });
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        const index = at(row, col);
+        if (col + 1 < cols) link(index, at(row, col + 1));
+        if (row + 1 < rows) link(index, at(row + 1, col));
+        if (row + 1 < rows && col + 1 < cols) link(index, at(row + 1, col + 1));
+        if (row + 1 < rows && col > 0) link(index, at(row + 1, col - 1));
+        if (row + 2 < rows && random() > 0.62) {
+          const skipCol = Math.min(cols - 1, Math.max(0, col + (random() > 0.5 ? 1 : -1)));
+          link(index, at(row + 2, skipCol));
+        }
       }
     }
   };
