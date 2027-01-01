@@ -11,8 +11,9 @@ type Node = {
 type Edge = { a: number; b: number };
 
 const FRAME_MS = 1000 / 20;
-const LINE = "rgba(157, 44, 36, 0.06)";
-const NODE = "rgba(157, 44, 36, 0.13)";
+const LINE = "rgba(58, 50, 42, 0.22)";
+const NODE = "rgba(58, 50, 42, 0.38)";
+const MAX_NODES = 180;
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
@@ -35,12 +36,20 @@ export function startChainBackground(): void {
   let edges: Edge[] = [];
   let width = 0;
   let height = 0;
+  let pageHeight = 0;
   let frame = 0;
   let last = 0;
   let resizeTimer = 0;
+  let scrollQueued = false;
+
+  const pageSize = () =>
+    Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight);
 
   const draw = (time: number) => {
     const t = time / 1000;
+    const scroll = window.scrollY;
+    const top = scroll - 48;
+    const bottom = scroll + height + 48;
     context.clearRect(0, 0, width, height);
 
     for (const node of nodes) {
@@ -53,49 +62,55 @@ export function startChainBackground(): void {
       }
     }
 
-    context.lineWidth = 1;
+    context.lineWidth = 0.6;
     context.strokeStyle = LINE;
     context.beginPath();
     for (const edge of edges) {
       const a = nodes[edge.a];
       const b = nodes[edge.b];
-      context.moveTo(a.x, a.y);
-      context.lineTo(b.x, b.y);
+      if ((a.y < top && b.y < top) || (a.y > bottom && b.y > bottom)) continue;
+      context.moveTo(a.x, a.y - scroll);
+      context.lineTo(b.x, b.y - scroll);
     }
     context.stroke();
 
+    context.lineWidth = 0.7;
     context.strokeStyle = NODE;
     for (const node of nodes) {
+      if (node.y < top || node.y > bottom) continue;
       context.beginPath();
-      context.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+      context.arc(node.x, node.y - scroll, node.radius, 0, Math.PI * 2);
       context.stroke();
     }
   };
 
   const seed = () => {
-    const random = mulberry32(Math.round(width * 13 + height * 7));
-    const count = width < 720 ? 10 : 16;
-    const cols = width < 720 ? 3 : 4;
-    const rows = Math.ceil(count / cols);
+    pageHeight = pageSize();
+    const random = mulberry32(Math.round(width * 13 + pageHeight * 7));
+    const spacingX = width < 720 ? 118 : 148;
+    const spacingY = width < 720 ? 132 : 156;
+    const cols = Math.max(3, Math.round(width / spacingX));
+    const rows = Math.max(4, Math.round(pageHeight / spacingY));
+    const count = Math.min(MAX_NODES, cols * rows);
     nodes = [];
 
     for (let index = 0; index < count; index += 1) {
       const col = index % cols;
       const row = Math.floor(index / cols);
       const cellW = width / cols;
-      const cellH = height / rows;
+      const cellH = pageHeight / Math.ceil(count / cols);
       nodes.push({
-        ox: cellW * (col + 0.22 + random() * 0.56),
-        oy: cellH * (row + 0.2 + random() * 0.6),
+        ox: cellW * (col + 0.18 + random() * 0.64),
+        oy: cellH * (row + 0.16 + random() * 0.68),
         x: 0,
         y: 0,
         phase: random() * Math.PI * 2,
-        drift: 7 + random() * 8,
-        radius: random() > 0.82 ? 3.2 : 2.2,
+        drift: 5 + random() * 6,
+        radius: random() > 0.84 ? 1.7 : 1.25,
       });
     }
 
-    const limit = width < 720 ? 210 : 280;
+    const limit = width < 720 ? 168 : 196;
     const limitSq = limit * limit;
     const seen = new Set<string>();
     edges = [];
@@ -109,7 +124,7 @@ export function startChainBackground(): void {
         })
         .filter((item) => item.otherIndex !== index && item.dist < limitSq)
         .sort((a, b) => a.dist - b.dist)
-        .slice(0, 2);
+        .slice(0, 3);
 
       for (const item of nearest) {
         const a = Math.min(index, item.otherIndex);
@@ -123,10 +138,12 @@ export function startChainBackground(): void {
   };
 
   const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
     seed();
     draw(performance.now());
   };
@@ -149,16 +166,38 @@ export function startChainBackground(): void {
     frame = 0;
   };
 
-  resize();
-  if (reduce) return;
-
-  start();
-  window.addEventListener("resize", () => {
+  const scheduleResize = () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(resize, 160);
-  });
+  };
+
+  resize();
+  window.addEventListener("resize", scheduleResize);
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (scrollQueued) return;
+      scrollQueued = true;
+      window.requestAnimationFrame(() => {
+        scrollQueued = false;
+        const nextHeight = pageSize();
+        if (Math.abs(nextHeight - pageHeight) > 80) resize();
+        else draw(performance.now());
+      });
+    },
+    { passive: true },
+  );
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
-    else start();
+    else {
+      draw(performance.now());
+      start();
+    }
   });
+
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => scheduleResize()).catch(() => undefined);
+  }
+
+  if (!reduce) start();
 }
