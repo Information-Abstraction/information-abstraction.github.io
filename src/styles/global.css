@@ -360,6 +360,11 @@ body[data-scheme="paper"] .hero-title-zh {
   margin-inline: auto;
 }
 
+.contents-mark {
+  margin-top: 0.4rem;
+  margin-bottom: -1.2rem;
+}
+
 .manuscript h1,
 .manuscript h2,
 .manuscript h3,
@@ -679,6 +684,7 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
     grid-column: 2;
   }
 
+  body[data-scheme="paper"] .hero > [data-rise]:first-child,
   body[data-scheme="paper"] .kicker,
   body[data-scheme="paper"] .hero-title {
     grid-column: 1;
@@ -706,6 +712,7 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
     grid-row: 1 / span 3;
   }
 
+  body[data-scheme="grid"] .hero > [data-rise]:first-child,
   body[data-scheme="grid"] .hero-title,
   body[data-scheme="grid"] .hero-lead,
   body[data-scheme="grid"] .hero-actions {
@@ -755,6 +762,10 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
     transform: translateY(0.85rem);
   }
 
+  html.js:not(.motion-off) [data-title] .glyph {
+    transform: translateY(0.7rem);
+  }
+
   .btn,
   .mast-nav a,
   .contents-body li a {
@@ -767,9 +778,214 @@ html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
 }
 
 html.motion-off [data-rise],
-html.motion-off [data-reveal] {
+html.motion-off [data-reveal],
+html.motion-off [data-title] .glyph,
+html.motion-off .contents-body h1,
+html.motion-off .contents-body h2,
+html.motion-off .contents-body > p,
+html.motion-off .contents-body li {
   opacity: 1 !important;
   transform: none !important;
+}
+
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 100%;
+  height: 2px;
+  pointer-events: none;
+  background: transparent;
+}
+
+.read-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--mark);
+}
+
+.chain-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.chain-rail {
+  position: absolute;
+  top: 4.5rem;
+  width: 4.4rem;
+  height: calc(100% - 5.5rem);
+}
+
+.chain-rail-left {
+  left: 0.35rem;
+}
+
+.chain-rail-right {
+  right: 0.35rem;
+}
+
+.chain-mark {
+  display: block;
+  width: 8.4rem;
+  height: 1.05rem;
+  margin: 0 0 1rem;
+}
+
+.chain-stroke {
+  fill: none;
+  stroke: color-mix(in srgb, var(--mark) 42%, var(--line));
+  stroke-width: 1;
+}
+
+.chain-node {
+  fill: var(--bg);
+  stroke: color-mix(in srgb, var(--mark) 70%, var(--line));
+  stroke-width: 1.2;
+}
+
+.chain-node-mark {
+  fill: color-mix(in srgb, var(--mark) 82%, var(--bg));
+  stroke: var(--mark);
+}
+
+.mast,
+.page,
+.colophon {
+  position: relative;
+  z-index: 1;
+}
+
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.glyph {
+  display: inline-block;
+}
+
+.chapter-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.node-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid var(--mark);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mark) 18%, var(--bg));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mark) 10%, transparent);
+}
+
+.contents-body h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+}
+
+.contents-body h2::before {
+  content: "";
+  width: 0.52rem;
+  height: 0.52rem;
+  flex: none;
+  border: 1px solid var(--mark);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mark) 16%, var(--bg));
+  transform: translateY(-0.12rem);
+}
+
+.colophon-chain {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0 0 1rem;
+}
+
+.colophon-chain span {
+  width: 0.48rem;
+  height: 0.48rem;
+  border: 1px solid var(--mark);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.colophon-chain span.is-mark {
+  background: var(--mark);
+}
+
+.colophon-chain i {
+  width: 2.4rem;
+  height: 1px;
+  background: color-mix(in srgb, var(--mark) 40%, var(--line));
+}
+
+.colophon-rule {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not(.motion-off) [data-title] .glyph,
+  html.js:not(.motion-off) .contents-body h1,
+  html.js:not(.motion-off) .contents-body h2,
+  html.js:not(.motion-off) .contents-body > p,
+  html.js:not(.motion-off) .contents-body li {
+    opacity: 0;
+  }
+
+  .mast-nav a {
+    position: relative;
+  }
+
+  .mast-nav a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.28rem;
+    height: 1px;
+    background: var(--mark);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 220ms ease;
+  }
+
+  .mast-nav a:hover::after,
+  .mast-nav a[aria-current="page"]::after {
+    transform: scaleX(1);
+  }
+
+}
+
+body[data-scheme="night"] .chain-stroke,
+body.ink .chain-stroke {
+  stroke: color-mix(in srgb, var(--mark) 62%, transparent);
+}
+
+body[data-scheme="night"] .chain-node,
+body.ink .chain-node {
+  fill: #100e0c;
+  stroke: color-mix(in srgb, var(--mark) 78%, #f3ece1);
+}
+
+@media (max-width: 1279px) {
+  .chain-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 1439px) {
+  body[data-scheme="grid"] .chain-rail {
+    display: none;
+  }
 }
 
 /* Portfolio keeps its own dark reading, restyled to the new mast. */

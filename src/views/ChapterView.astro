@@ -1,5 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
+import ChainMark from "../components/ChainMark.astro";
+import GlyphTitle from "../components/GlyphTitle.astro";
 import Nav from "../components/Nav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import { renderManuscript, type Chapter } from "../lib/manuscript";
@@ -31,12 +33,21 @@ const writing = schemeHref(scheme, locale, "/writing");
   <Nav locale={locale} current="writing" scheme={scheme} />
   <main id="content" class="page chapter-page" tabindex="-1">
     <article class="read">
-      <p class="chapter-back">
+      <div data-rise>
+        <ChainMark />
+      </div>
+      <p class="chapter-back" data-rise>
         <a class="text-link" href={writing}>{locale === "zh" ? "目录" : "Contents"}</a>
       </p>
-      <p class="kicker">{chapter.id}</p>
-      <h1 class:list={["page-title", locale === "zh" && "page-title-zh"]}>{chapter.title}</h1>
-      <div class="manuscript chapter-body" set:html={html} />
+      <p class="kicker chapter-kicker" data-rise>
+        <span class="node-dot" aria-hidden="true"></span>
+        {chapter.id}
+      </p>
+      <GlyphTitle
+        text={chapter.title}
+        class:list={["page-title", locale === "zh" && "page-title-zh"]}
+      />
+      <div class="manuscript chapter-body" data-reveal set:html={html} />
       <nav class="pager" aria-label={locale === "zh" ? "前后文" : "Previous and next"}>
         {
           prev ? (

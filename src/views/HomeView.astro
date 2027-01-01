@@ -1,5 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
+import ChainMark from "../components/ChainMark.astro";
+import GlyphTitle from "../components/GlyphTitle.astro";
 import Nav from "../components/Nav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import {
@@ -36,12 +38,16 @@ const first = schemeHref(scheme, locale, "/writing/1-1");
   <Nav locale={locale} current="home" scheme={scheme} />
   <main id="content" class="page home" tabindex="-1">
     <header class="hero">
+      <div data-rise>
+        <ChainMark />
+      </div>
       <p class="kicker" data-rise>
         {locale === "zh" ? "公开文稿 · 免费阅读" : "Open manuscript · Free to read"}
       </p>
-      <h1 class:list={["hero-title", locale === "zh" && "hero-title-zh"]} data-rise>
-        {opening.title}
-      </h1>
+      <GlyphTitle
+        text={opening.title}
+        class:list={["hero-title", locale === "zh" && "hero-title-zh"]}
+      />
       <p class="hero-lead" data-rise>{opening.lead}</p>
       <div class="hero-actions" data-rise>
         <a class="btn btn-solid" href={writing}>

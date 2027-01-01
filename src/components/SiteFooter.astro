@@ -10,7 +10,10 @@ const { locale = "zh", scheme = "paper" } = Astro.props;
 ---
 
 <footer class="colophon">
-  <div class="colophon-rule" aria-hidden="true"></div>
+  <div class="colophon-chain" aria-hidden="true">
+    <span></span><i></i><span></span><i></i><span class="is-mark"></span>
+  </div>
+  <div class="colophon-rule" data-rule aria-hidden="true"></div>
   <div class="colophon-row">
     <p>{locale === "zh" ? "信息抽象理论" : "Theory of Information Abstraction"}</p>
     <p class="colophon-links">
