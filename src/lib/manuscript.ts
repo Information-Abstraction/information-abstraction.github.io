@@ -88,12 +88,20 @@ export function renderMarkdown(markdown: string, fromFile: string, locale: Manus
   });
 }
 
+function keepContentsPunctuation(html: string): string {
+  return html.replace(
+    /(<a\b[^>]*>[\s\S]*?)<\/a>([：:，,。．、；;！!？?])/g,
+    "$1$2</a>",
+  );
+}
+
 export function renderManuscript(
   rel: string,
   locale: ManuscriptLocale,
   scheme: SchemeId = "paper",
 ): string {
-  return prefixSiteLinks(renderMarkdown(readManuscript(rel), rel, locale), scheme);
+  const html = prefixSiteLinks(renderMarkdown(readManuscript(rel), rel, locale), scheme);
+  return /(?:^|\/)index\.md$/.test(rel) ? keepContentsPunctuation(html) : html;
 }
 
 export function homeManuscript(markdown: string): string {
