@@ -9,7 +9,7 @@ type Node = {
   side: 0 | 1;
 };
 
-type Edge = { a: number; b: number };
+type Edge = { a: number; b: number; wa: number; wb: number };
 type Gutter = { left: number; right: number };
 
 const FRAME_MS = 1000 / 30;
@@ -28,6 +28,28 @@ function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+function fillTaper(
+  context: CanvasRenderingContext2D,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  wa: number,
+  wb: number,
+) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const length = Math.hypot(dx, dy);
+  if (length < 0.4) return;
+  const nx = (-dy / length) * 0.5;
+  const ny = (dx / length) * 0.5;
+  context.moveTo(ax + nx * wa, ay + ny * wa);
+  context.lineTo(bx + nx * wb, by + ny * wb);
+  context.lineTo(bx - nx * wb, by - ny * wb);
+  context.lineTo(ax - nx * wa, ay - ny * wa);
+  context.closePath();
 }
 
 export function startChainBackground(): void {
@@ -74,8 +96,8 @@ export function startChainBackground(): void {
     const next: Gutter[] = [];
     const leftRight = bounds.left - GAP;
     const rightLeft = bounds.right + GAP;
-    if (leftRight >= MIN_GUTTER) next.push({ left: 8, right: leftRight });
-    if (width - rightLeft >= MIN_GUTTER) next.push({ left: rightLeft, right: width - 8 });
+    if (leftRight >= MIN_GUTTER) next.push({ left: 0, right: leftRight });
+    if (width - rightLeft >= MIN_GUTTER) next.push({ left: rightLeft, right: width });
     gutters = next;
 
     const footer = document.querySelector<HTMLElement>(".colophon");
@@ -90,7 +112,7 @@ export function startChainBackground(): void {
   const placeNodes = (time: number) => {
     const t = time / 1000;
     for (const node of nodes) {
-      const gutter = gutters[node.side];
+      const gutter = gutters.find((item) => (item.left < width / 2 ? 0 : 1) === node.side);
       if (!gutter) continue;
       if (reduce) {
         node.x = node.ox;
@@ -99,7 +121,8 @@ export function startChainBackground(): void {
         node.x = node.ox + Math.sin(t * 0.34 + node.phase) * node.drift;
         node.y = node.oy + Math.cos(t * 0.28 + node.phase * 1.35) * node.drift;
       }
-      node.x = Math.min(gutter.right - 3, Math.max(gutter.left + 3, node.x));
+      if (node.side === 0) node.x = Math.min(gutter.right - 3, node.x);
+      else node.x = Math.max(gutter.left + 3, node.x);
       node.y = Math.min(chainBottom - 3, Math.max(3, node.y));
     }
   };
@@ -121,17 +144,15 @@ export function startChainBackground(): void {
     }
     context.clip();
 
-    context.lineWidth = 0.45;
-    context.strokeStyle = LINE;
+    context.fillStyle = LINE;
     context.beginPath();
     for (const edge of edges) {
       const a = nodes[edge.a];
       const b = nodes[edge.b];
       if (Math.max(a.y, b.y) < y0 || Math.min(a.y, b.y) > y1) continue;
-      context.moveTo(a.x, a.y);
-      context.lineTo(b.x, b.y);
+      fillTaper(context, a.x, a.y, b.x, b.y, edge.wa, edge.wb);
     }
-    context.stroke();
+    context.fill();
 
     context.lineWidth = 0.55;
     context.strokeStyle = NODE;
@@ -153,54 +174,158 @@ export function startChainBackground(): void {
     pageH: number,
   ) => {
     const span = gutter.right - gutter.left;
-    const cols = span >= 118 ? 3 : span >= 46 ? 2 : 1;
-    const rows = Math.max(8, Math.round(Math.max(pageH, 1) / 64));
+    const spill = Math.max(36, Math.min(92, span * 0.62));
+    const fieldLeft = side === 0 ? gutter.left - spill : gutter.left + 4;
+    const fieldRight = side === 1 ? gutter.right + spill : gutter.right - 4;
+    const fieldSpan = Math.max(12, fieldRight - fieldLeft);
+    const count = Math.max(14, Math.round((fieldSpan * Math.max(pageH, 1)) / 1520));
     const start = nodes.length;
     const seen = new Set<string>();
+    const degree: number[] = [];
 
-    const link = (from: number, to: number) => {
+    const link = (from: number, to: number, thickAt: number) => {
       if (from === to) return;
       const a = Math.min(from, to);
       const b = Math.max(from, to);
       const key = `${a}-${b}`;
       if (seen.has(key)) return;
       seen.add(key);
-      edges.push({ a, b });
+      const thin = 0.18 + random() * 0.08;
+      const thick = 0.82 + random() * 0.26;
+      const thickIsA = thickAt === a || (thickAt !== b && random() > 0.5);
+      edges.push({
+        a,
+        b,
+        wa: thickIsA ? thick : thin,
+        wb: thickIsA ? thin : thick,
+      });
+      degree[from - start] += 1;
+      degree[to - start] += 1;
     };
 
-    const at = (row: number, col: number) => start + row * cols + col;
+    const placed: { x: number; y: number }[] = [];
+    const minGap = fieldSpan > 110 ? 15 : 12;
+    let guard = 0;
+    while (placed.length < count && guard < count * 22) {
+      guard += 1;
+      const x = fieldLeft + random() * fieldSpan;
+      const y = 8 + random() * Math.max(10, pageH - 16);
+      const crowded = placed.some((point) => {
+        const dx = point.x - x;
+        const dy = point.y - y;
+        return dx * dx + dy * dy < minGap * minGap;
+      });
+      if (crowded && random() > 0.22) continue;
+      placed.push({ x, y });
+      nodes.push({
+        ox: x,
+        oy: y,
+        x: 0,
+        y: 0,
+        phase: random() * Math.PI * 2,
+        drift: 2.4 + random() * 5.2,
+        radius: random() > 0.78 ? 1.2 : 0.72 + random() * 0.28,
+        side,
+      });
+      degree.push(0);
+    }
 
-    for (let row = 0; row < rows; row += 1) {
-      const stagger = cols > 1 && row % 2 === 1 ? 0.5 : 0;
-      for (let col = 0; col < cols; col += 1) {
-        const cellW = span / cols;
-        const cellH = pageH / rows;
-        const x = gutter.left + cellW * (col + stagger + 0.18 + random() * 0.5);
-        nodes.push({
-          ox: Math.min(gutter.right - 4, Math.max(gutter.left + 4, x)),
-          oy: cellH * (row + 0.16 + random() * 0.68),
-          x: 0,
-          y: 0,
-          phase: random() * Math.PI * 2,
-          drift: 3.5 + random() * 4,
-          radius: random() > 0.82 ? 1.15 : 0.85,
-          side,
-        });
+    const spills = Math.max(3, Math.round(placed.length * 0.1));
+    for (let i = 0; i < spills; i += 1) {
+      const x = side === 0 ? -6 - random() * spill * 0.85 : width + 6 + random() * spill * 0.85;
+      const y = 10 + random() * Math.max(10, pageH - 20);
+      nodes.push({
+        ox: x,
+        oy: y,
+        x: 0,
+        y: 0,
+        phase: random() * Math.PI * 2,
+        drift: 2.2 + random() * 4,
+        radius: 0.7 + random() * 0.4,
+        side,
+      });
+      degree.push(0);
+    }
+
+    const localCount = nodes.length - start;
+    const indexOf = (local: number) => start + local;
+    const dist = (i: number, j: number) => {
+      const a = nodes[indexOf(i)];
+      const b = nodes[indexOf(j)];
+      return Math.hypot(a.ox - b.ox, a.oy - b.oy);
+    };
+
+    const hubCount = Math.max(2, Math.round(localCount * 0.08));
+    const hubs: number[] = [];
+    let hubGuard = 0;
+    while (hubs.length < hubCount && hubGuard < hubCount * 20) {
+      hubGuard += 1;
+      const candidate = Math.floor(random() * localCount);
+      if (hubs.includes(candidate)) continue;
+      if (hubs.some((hub) => dist(hub, candidate) < 54) && random() > 0.3) continue;
+      hubs.push(candidate);
+    }
+
+    for (const hub of hubs) {
+      const reach = 36 + random() * 118;
+      const nearby: number[] = [];
+      for (let i = 0; i < localCount; i += 1) {
+        if (i === hub) continue;
+        const d = dist(hub, i);
+        if (d > 10 && d < reach) nearby.push(i);
+      }
+      nearby.sort((a, b) => dist(hub, a) - dist(hub, b));
+      const want = 3 + Math.floor(random() * 5);
+      const pool = nearby.slice(0, Math.min(nearby.length, want + 4));
+      for (let n = pool.length - 1; n > 0; n -= 1) {
+        const swap = Math.floor(random() * (n + 1));
+        [pool[n], pool[swap]] = [pool[swap], pool[n]];
+      }
+      for (const other of pool.slice(0, want)) {
+        link(indexOf(hub), indexOf(other), indexOf(hub));
       }
     }
 
-    for (let row = 0; row < rows; row += 1) {
-      for (let col = 0; col < cols; col += 1) {
-        const index = at(row, col);
-        if (col + 1 < cols) link(index, at(row, col + 1));
-        if (row + 1 < rows) link(index, at(row + 1, col));
-        if (row + 1 < rows && col + 1 < cols) link(index, at(row + 1, col + 1));
-        if (row + 1 < rows && col > 0) link(index, at(row + 1, col - 1));
-        if (row + 2 < rows && random() > 0.62) {
-          const skipCol = Math.min(cols - 1, Math.max(0, col + (random() > 0.5 ? 1 : -1)));
-          link(index, at(row + 2, skipCol));
+    for (let i = 0; i < localCount; i += 1) {
+      if (random() > 0.46) continue;
+      const reach = 22 + random() * 64;
+      let best = -1;
+      let bestDist = reach;
+      let second = -1;
+      let secondDist = reach;
+      for (let j = 0; j < localCount; j += 1) {
+        if (i === j) continue;
+        const d = dist(i, j);
+        if (d < 9 || d >= reach) continue;
+        if (d < bestDist) {
+          second = best;
+          secondDist = bestDist;
+          best = j;
+          bestDist = d;
+        } else if (d < secondDist) {
+          second = j;
+          secondDist = d;
         }
       }
+      if (best >= 0) link(indexOf(i), indexOf(best), random() > 0.5 ? indexOf(i) : indexOf(best));
+      if (second >= 0 && random() > 0.62) {
+        link(indexOf(i), indexOf(second), random() > 0.5 ? indexOf(i) : indexOf(second));
+      }
+    }
+
+    const wander = Math.max(2, Math.round(localCount * 0.05));
+    for (let n = 0; n < wander; n += 1) {
+      const from = Math.floor(random() * localCount);
+      const reach = 70 + random() * 120;
+      const far: number[] = [];
+      for (let j = 0; j < localCount; j += 1) {
+        if (j === from) continue;
+        const d = dist(from, j);
+        if (d > 58 && d < reach) far.push(j);
+      }
+      if (!far.length) continue;
+      const to = far[Math.floor(random() * far.length)];
+      link(indexOf(from), indexOf(to), random() > 0.5 ? indexOf(from) : indexOf(to));
     }
   };
 
@@ -209,7 +334,10 @@ export function startChainBackground(): void {
     const random = mulberry32(Math.round(width * 13 + pageHeight * 7));
     nodes = [];
     edges = [];
-    gutters.forEach((gutter, index) => seedGutter(gutter, index === 0 ? 0 : 1, random, chainBottom));
+    gutters.forEach((gutter) => {
+      const side: 0 | 1 = gutter.left < width / 2 ? 0 : 1;
+      seedGutter(gutter, side, random, chainBottom);
+    });
   };
 
   const resize = () => {
