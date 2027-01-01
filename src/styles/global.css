@@ -622,10 +622,33 @@ body[data-scheme="paper"] .hero-title {
 
 html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title,
 html[lang="zh-Hans"] .hero-title-zh,
-html[lang="zh-Hans"] .page-title-zh,
-html[lang="zh-Hans"] .manuscript {
+html[lang="zh-Hans"] .page-title-zh {
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+html[lang="zh-Hans"] .manuscript,
+html[lang="zh-Hans"] .hero-lead,
+html[lang="zh-Hans"] .page-lead,
+html[lang="zh-Hans"] .folio-lead,
+html[lang="zh-Hans"] .folio-note {
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: strict;
+}
+
+html[lang="zh-Hans"] .manuscript p,
+html[lang="zh-Hans"] .manuscript li,
+html[lang="zh-Hans"] .manuscript blockquote,
+html[lang="zh-Hans"] .hero-lead,
+html[lang="zh-Hans"] .page-lead,
+html[lang="zh-Hans"] .folio-lead,
+html[lang="zh-Hans"] .folio-note {
+  text-align: justify;
+  text-align-last: start;
+  text-justify: inter-character;
+  hanging-punctuation: allow-end;
+  text-spacing-trim: trim-start;
 }
 
 html[lang="zh-Hans"] body[data-scheme="paper"] .hero-title {
