@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import ChainMark from "../components/ChainMark.astro";
 import Nav from "../components/Nav.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import { linkedChapterHrefs, listChapters, renderManuscript } from "../lib/manuscript";
@@ -29,7 +30,10 @@ const extra = listChapters(locale, scheme).filter((chapter) => !linked.has(chapt
 >
   <Nav locale={locale} current="writing" scheme={scheme} />
   <main id="content" class="page contents-page" tabindex="-1">
-    <article class="read manuscript contents-body" set:html={html} />
+    <div class="read contents-mark" data-rise>
+      <ChainMark />
+    </div>
+    <article class="read manuscript contents-body" data-contents set:html={html} />
     {
       extra.length > 0 && (
         <section class="read extra-list">

@@ -1,0 +1,45 @@
+---
+interface Props {
+  text: string;
+  class?: string;
+  "class:list"?: unknown;
+  as?: "h1" | "h2";
+}
+
+const { text, class: className, as: Tag = "h1" } = Astro.props;
+const tokens = text.split(/(\s+)/).filter((token) => token.length > 0);
+
+function glyphsOf(value: string) {
+  return [...value];
+}
+
+function keepTogether(value: string) {
+  return /[A-Za-z0-9]/.test(value);
+}
+---
+
+<Tag class:list={className} aria-label={text} data-title>
+  {
+    tokens.map((token) =>
+      /^\s+$/.test(token) ? (
+        <span class="glyph" aria-hidden="true">
+          {"\u00a0"}
+        </span>
+      ) : keepTogether(token) ? (
+        <span class="word">
+          {glyphsOf(token).map((glyph) => (
+            <span class="glyph" aria-hidden="true">
+              {glyph}
+            </span>
+          ))}
+        </span>
+      ) : (
+        glyphsOf(token).map((glyph) => (
+          <span class="glyph" aria-hidden="true">
+            {glyph}
+          </span>
+        ))
+      ),
+    )
+  }
+</Tag>

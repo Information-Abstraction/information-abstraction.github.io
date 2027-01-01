@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import ChainField from "../components/ChainField.astro";
 import type { SchemeId } from "../lib/scheme";
 
 interface Props {
@@ -98,6 +99,8 @@ const jsonLd = {
   </head>
   <body class={resolvedTheme === "paper" ? undefined : resolvedTheme} data-scheme={scheme}>
     <a class="skip" href="#content">{lang === "zh-Hans" ? "跳到正文" : "Skip to content"}</a>
+    <div class="read-progress" aria-hidden="true"><span></span></div>
+    {resolvedTheme !== "folio" && <ChainField />}
     <slot />
     <script>
       import { boot } from "../scripts/boot";
