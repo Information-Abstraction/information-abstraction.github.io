@@ -334,6 +334,12 @@ body[data-scheme="paper"] .hero-title-zh {
   margin-inline: auto;
 }
 
+@media (min-width: 721px) {
+  .page:not(.home) > .read {
+    width: 100%;
+  }
+}
+
 .contents-mark {
   margin-top: 0.4rem;
   margin-bottom: -1.2rem;
