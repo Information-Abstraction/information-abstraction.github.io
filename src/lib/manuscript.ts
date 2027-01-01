@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { marked } from "marked";
+import { prefixSiteLinks, schemes, type SchemeId } from "./scheme";
 
 const root = path.join(process.cwd(), "content/theory");
 
@@ -24,10 +25,11 @@ export function readManuscript(rel: string): string {
   return fs.readFileSync(path.join(root, rel), "utf8");
 }
 
-export function listChapters(locale: ManuscriptLocale): Chapter[] {
+export function listChapters(locale: ManuscriptLocale, scheme: SchemeId = "paper"): Chapter[] {
   const dir = path.join(root, locale);
   if (!fs.existsSync(dir)) return [];
-  const prefix = locale === "zh" ? "/writing" : "/en/writing";
+  const schemePrefix = schemes[scheme].prefix;
+  const prefix = locale === "zh" ? `${schemePrefix}/writing` : `${schemePrefix}/en/writing`;
   return fs
     .readdirSync(dir)
     .filter((name) => /^\d+\.\d+\s.+\.md$/.test(name))
@@ -86,8 +88,12 @@ export function renderMarkdown(markdown: string, fromFile: string, locale: Manus
   });
 }
 
-export function renderManuscript(rel: string, locale: ManuscriptLocale): string {
-  return renderMarkdown(readManuscript(rel), rel, locale);
+export function renderManuscript(
+  rel: string,
+  locale: ManuscriptLocale,
+  scheme: SchemeId = "paper",
+): string {
+  return prefixSiteLinks(renderMarkdown(readManuscript(rel), rel, locale), scheme);
 }
 
 export function homeManuscript(markdown: string): string {
@@ -114,7 +120,7 @@ export function readmeOpening(markdown: string): { title: string; lead: string }
   return { title, lead };
 }
 
-export function pageBody(html: string, lead: string): string {
+export function pageBody(html: string, lead: string, scheme: SchemeId = "paper"): string {
   const withoutTitle = html.replace(/<h1>[\s\S]*?<\/h1>/, "");
   const target = lead.replace(/\s+/g, "");
   let dropped = false;
@@ -126,9 +132,13 @@ export function pageBody(html: string, lead: string): string {
     }
     return paragraph;
   });
-  return withoutLead.replace(/^\s*(?:<hr\s*\/?>\s*)+/, "");
+  return prefixSiteLinks(withoutLead.replace(/^\s*(?:<hr\s*\/?>\s*)+/, ""), scheme);
 }
 
 export function linkedChapterHrefs(html: string): Set<string> {
-  return new Set([...html.matchAll(/href="(\/(?:en\/)?writing\/\d+-\d+)"/g)].map((match) => match[1]));
+  return new Set(
+    [...html.matchAll(/href="((?:\/(?:night|grid))?(?:\/en)?\/writing\/\d+-\d+)"/g)].map(
+      (match) => match[1],
+    ),
+  );
 }

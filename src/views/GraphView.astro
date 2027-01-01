@@ -1,0 +1,48 @@
+---
+import { ConceptGraph } from "@gusstone/concept-graph";
+import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import type { SchemeId, SiteLocale } from "../lib/scheme";
+
+interface Props {
+  locale: SiteLocale;
+  scheme: SchemeId;
+}
+
+const { locale, scheme } = Astro.props;
+const tone = scheme === "night" ? "ink" : "paper";
+---
+
+<Base
+  lang={locale === "zh" ? "zh-Hans" : "en"}
+  scheme={scheme}
+  title={locale === "zh" ? "网链" : "The chain"}
+  description={
+    locale === "zh"
+      ? "网链图正在开发中。"
+      : "The chain diagram is still in development."
+  }
+  noindex={scheme !== "paper"}
+>
+  <Nav locale={locale} current="graph" scheme={scheme} />
+  <main id="content" class="page graph-page" tabindex="-1">
+    <header class="page-head">
+      <p class="kicker">{locale === "zh" ? "正在开发中" : "In development"}</p>
+      <h1 class:list={["page-title", locale === "zh" && "page-title-zh"]}>
+        {locale === "zh" ? "网链" : "The chain"}
+      </h1>
+      <p class="page-lead">
+        {
+          locale === "zh"
+            ? "每个点里是一条信息，线从一点指向另一点。粗细是关系权重，颜色写在数据里。现在读的是站点上的一份 JSON。以后把地址换成后端接口，同一套组件会改读那一份。这一页还在开发，图和交互都会再改。"
+            : "Each point holds a piece of information, and each line runs from one point to another. Thickness is the relational weight, and color comes from the data. The page currently reads a JSON file on the site. Point the same component at a backend URL later, and it will read that instead. This page is still in development; the drawing and the interaction will change."
+        }
+      </p>
+    </header>
+    <section class="graph-stage" aria-label={locale === "zh" ? "平面网链" : "Planar chain"}>
+      <ConceptGraph client:only="react" source="/graph.json" locale={locale} variant="flow" detail={false} tone={tone} />
+    </section>
+    <SiteFooter locale={locale} scheme={scheme} />
+  </main>
+</Base>

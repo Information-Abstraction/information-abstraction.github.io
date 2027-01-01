@@ -1,34 +1,59 @@
 ---
+import { schemeHome, schemeHref, type SchemeId, type SiteLocale } from "../lib/scheme";
+
 interface Props {
-  locale?: "zh" | "en";
-  current?: "home" | "writing" | "folio";
-  tone?: "paper" | "dark";
+  locale?: SiteLocale;
+  current?: "home" | "writing" | "graph" | "folio";
+  scheme?: SchemeId;
 }
 
-const { locale = "zh", current, tone = "paper" } = Astro.props;
-const home = locale === "zh" ? "/" : "/en";
-const writing = locale === "zh" ? "/writing" : "/en/writing";
-const other = locale === "zh" ? "/en" : "/";
-const otherWriting = locale === "zh" ? "/en/writing" : "/writing";
+const { locale = "zh", current, scheme = "paper" } = Astro.props;
+const home = schemeHome(scheme, locale);
+const writing = schemeHref(scheme, locale, "/writing");
+const graph = schemeHref(scheme, locale, "/graph");
+const otherLocale = locale === "zh" ? "en" : "zh";
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
-const languageHref = path === writing || path === otherWriting ? otherWriting : other;
+const writingRoot = schemeHref(scheme, locale, "/writing");
+const onWriting = path === writingRoot || path.startsWith(`${writingRoot}/`);
+const languageHref = onWriting
+  ? schemeHref(scheme, otherLocale, `/writing${path.slice(writingRoot.length)}`)
+  : schemeHome(scheme, otherLocale);
+const preview = scheme !== "paper";
 ---
 
-<div class:list={["nav", tone === "dark" && "nav-dark"]}>
-  <div class="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
-    <a class="brand nav-link" href="/portfolio" aria-current={current === "folio" ? "page" : undefined}>
+<header class:list={["mast", preview && "mast-preview"]}>
+  {
+    preview && (
+      <p class="scheme-ribbon">
+        <span>{locale === "zh" ? "排版预览" : "Layout preview"}</span>
+        <a href={schemeHome("paper", locale)}>{locale === "zh" ? "刊页" : "Folio"}</a>
+        <a href={schemeHome("night", locale)} aria-current={scheme === "night" ? "page" : undefined}>
+          {locale === "zh" ? "夜刊" : "Night"}
+        </a>
+        <a href={schemeHome("grid", locale)} aria-current={scheme === "grid" ? "page" : undefined}>
+          {locale === "zh" ? "索引" : "Index"}
+        </a>
+      </p>
+    )
+  }
+  <div class="mast-bar">
+    <a class="brand" href="/portfolio" aria-current={current === "folio" ? "page" : undefined}>
       <img class="brand-mark" src="/mark.png" alt="" width="32" height="32" />
-      Gus Stone
+      <span class="brand-name">Gus Stone</span>
       <span class="sr-only">{locale === "zh" ? "，作品集" : ", portfolio"}</span>
     </a>
-    <nav class="flex flex-wrap gap-x-5 gap-y-1 text-[0.98rem]" aria-label={locale === "zh" ? "站点" : "Site"}>
-      <a class="nav-link" href={home} aria-current={current === "home" ? "page" : undefined}>
+    <nav class="mast-nav" aria-label={locale === "zh" ? "站点" : "Site"}>
+      <a href={home} aria-current={current === "home" ? "page" : undefined}>
         {locale === "zh" ? "理论" : "Theory"}
       </a>
-      <a class="nav-link" href={writing} aria-current={current === "writing" ? "page" : undefined}>
+      <a href={writing} aria-current={current === "writing" ? "page" : undefined}>
         {locale === "zh" ? "目录" : "Contents"}
       </a>
-      <a class="nav-link" href={languageHref}>{locale === "zh" ? "English" : "中文"}</a>
+      <a href={graph} aria-current={current === "graph" ? "page" : undefined}>
+        {locale === "zh" ? "网链" : "Chain"}
+        <span class="nav-wip">{locale === "zh" ? "开发中" : "WIP"}</span>
+      </a>
+      <a href={languageHref}>{locale === "zh" ? "English" : "中文"}</a>
     </nav>
   </div>
-</div>
+</header>
