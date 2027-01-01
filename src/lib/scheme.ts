@@ -1,4 +1,4 @@
-export type SchemeId = "paper" | "night" | "grid";
+export type SchemeId = "paper";
 export type SiteLocale = "zh" | "en";
 
 export const schemes: Record<
@@ -6,8 +6,6 @@ export const schemes: Record<
   { id: SchemeId; prefix: string; nameZh: string; nameEn: string }
 > = {
   paper: { id: "paper", prefix: "", nameZh: "刊页", nameEn: "Folio" },
-  night: { id: "night", prefix: "/night", nameZh: "夜刊", nameEn: "Night" },
-  grid: { id: "grid", prefix: "/grid", nameZh: "索引", nameEn: "Index" },
 };
 
 export function schemeHome(scheme: SchemeId, locale: SiteLocale): string {

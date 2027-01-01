@@ -1,12 +1,11 @@
 ---
-import { schemeHome, type SchemeId, type SiteLocale } from "../lib/scheme";
+import type { SiteLocale } from "../lib/scheme";
 
 interface Props {
   locale?: SiteLocale;
-  scheme?: SchemeId;
 }
 
-const { locale = "zh", scheme = "paper" } = Astro.props;
+const { locale = "zh" } = Astro.props;
 ---
 
 <footer class="colophon">
@@ -21,16 +20,4 @@ const { locale = "zh", scheme = "paper" } = Astro.props;
       <a class="text-link" href="mailto:gusstone0729@gmail.com">gusstone0729@gmail.com</a>
     </p>
   </div>
-  <p class="scheme-switch">
-    <span>{locale === "zh" ? "排版方案" : "Layouts"}</span>
-    <a href={schemeHome("paper", locale)} aria-current={scheme === "paper" ? "page" : undefined}>
-      {locale === "zh" ? "刊页" : "Folio"}
-    </a>
-    <a href={schemeHome("night", locale)} aria-current={scheme === "night" ? "page" : undefined}>
-      {locale === "zh" ? "夜刊" : "Night"}
-    </a>
-    <a href={schemeHome("grid", locale)} aria-current={scheme === "grid" ? "page" : undefined}>
-      {locale === "zh" ? "索引" : "Index"}
-    </a>
-  </p>
 </footer>
