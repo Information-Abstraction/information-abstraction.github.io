@@ -28,7 +28,7 @@ const extra = listChapters(locale, scheme).filter((chapter) => !linked.has(chapt
   noindex={scheme !== "paper"}
 >
   <Nav locale={locale} current="writing" scheme={scheme} />
-  <main id="content" class="page contents" tabindex="-1">
+  <main id="content" class="page contents-page" tabindex="-1">
     <article class="read manuscript contents-body" set:html={html} />
     {
       extra.length > 0 && (
